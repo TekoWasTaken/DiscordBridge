@@ -1,0 +1,56 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.151'
+    id 'com.gradleup.shadow' version '9.2.2'
+}
+
+group = 'net.teko'
+version = '1.0.0'
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+repositories {
+    mavenCentral()
+}
+
+configurations {
+    shade
+    implementation.extendsFrom shade
+}
+
+neoForge {
+    version = '21.1.268'
+    runs {
+        server { server() }
+    }
+    mods {
+        discordbridge { sourceSet sourceSets.main }
+    }
+}
+
+dependencies {
+    shade('net.dv8tion:JDA:6.7.0') {
+        exclude module: 'opus-java'
+        exclude module: 'tink'
+        exclude group: 'org.slf4j'
+    }
+    additionalRuntimeClasspath('net.dv8tion:JDA:6.7.0') {
+        exclude module: 'opus-java'
+        exclude module: 'tink'
+        exclude group: 'org.slf4j'
+    }
+}
+
+shadowJar {
+    configurations = [project.configurations.shade]
+    archiveClassifier = ''
+    mergeServiceFiles()
+    exclude 'module-info.class', 'META-INF/versions/**/module-info.class'
+    ['net.dv8tion', 'com.neovisionaries', 'okhttp3', 'okio', 'kotlin', 'gnu.trove',
+     'com.fasterxml.jackson', 'org.apache.commons.collections4'].each {
+        relocate it, "net.teko.discordbridge.libs.$it"
+    }
+}
+
+jar.archiveClassifier = 'slim'
+assemble.dependsOn shadowJar
